@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Törtek Gyakorlása - 5. Osztály</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@300;400;500;600&display=swap');
+
+        body {
+            font-family: 'Fredoka', sans-serif;
+            background-color: #f0fdf4;
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 10c1-3 5-3 6 0 3 1 3 5 0 6 3 1 3 5 0 6-1 3-5 3-6 0-1 3-5 3-6 0-3-1-3-5 0-6-3-1-3-5 0-6-3-1-3-5 0-6-1-3 5-3 6 0z' fill='%2386efac' fill-opacity='0.2' fill-rule='evenodd'/%3E%3C/svg%3E");
+        }
+
+        .fraction-input {
+            width: 60px;
+            text-align: center;
+            background: transparent;
+            font-size: 1.5rem;
+            outline: none;
+            border: none;
+        }
+
+        .fraction-container {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            vertical-align: middle;
+            margin: 0 5px;
+        }
+
+        .fraction-line {
+            width: 100%;
+            height: 3px;
+            background-color: #166534;
+            margin: 4px 0;
+            border-radius: 2px;
+        }
+
+        .tab-active {
+            background-color: #dcfce7;
+            border-bottom: 4px solid #22c55e;
+            color: #166534;
+        }
+
+        .flower-btn {
+            transition: transform 0.2s;
+        }
+
+        .flower-btn:hover {
+            transform: scale(1.05) rotate(2deg);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.4);
+            z-index: 50;
+        }
+
+        .help-fraction {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            font-weight: 600;
+            font-size: 1.1rem;
+            vertical-align: middle;
+        }
+        .help-line {
+            width: 100%;
+            height: 2px;
+            background-color: #166534;
+            margin: 2px 0;
+        }
+        
+        input::-webkit-outer-spin-button,
+        input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8 flex items-center justify-center">
+
+    <div class="max-w-2xl w-full bg-white/95 backdrop-blur-sm rounded-3xl shadow-xl overflow-hidden border-4 border-green-200">
+        <div class="bg-green-100 p-6 text-center border-b-2 border-green-200">
+            <h1 class="text-3xl font-bold text-green-800 flex justify-center items-center gap-2">
+                🌸 Törtek Gyakorlása 🌼
+            </h1>
+            <p class="text-green-700 mt-2">Segíts a kis virágnak kinyílni a helyes válaszokkal!</p>
+        </div>
+
+        <div class="flex text-lg font-medium">
+            <button id="easy-tab" onclick="switchLevel('easy')" class="flex-1 py-4 tab-active transition-all">
+                🌱 Könnyű
+            </button>
+            <button id="hard-tab" onclick="switchLevel('hard')" class="flex-1 py-4 text-green-600 hover:bg-green-50 transition-all">
+                🌳 Nehéz
+            </button>
+        </div>
+
+        <div class="p-8">
+            <div id="game-area" class="text-center">
+                <!-- Statisztikai sáv -->
+                <div class="mb-8 flex justify-between items-center bg-green-50 border-2 border-green-200 rounded-2xl py-3 px-6 shadow-inner">
+                    <div class="text-left">
+                        <span class="text-green-900 font-bold block">Eredmény:</span>
+                        <span id="stat-count" class="text-green-700 font-semibold text-lg">Helyes: 0 / 0</span>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-green-900 font-bold block">Sikeres:</span>
+                        <span id="stat-percent" class="inline-block bg-green-600 text-white px-3 py-1 rounded-lg font-bold text-lg">0%</span>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap justify-center items-center gap-4 text-4xl text-green-900 mb-10 min-h-[140px]">
+                    <div id="problem-display" class="flex items-center gap-4"></div>
+                </div>
+
+                <div id="feedback" class="mt-4 min-h-[40px] font-bold text-xl h-10 text-center"></div>
+
+                <div class="mt-8 flex flex-col sm:flex-row justify-center gap-4">
+                    <button onclick="checkAnswer()" class="flower-btn bg-green-500 hover:bg-green-600 text-white px-8 py-3 rounded-full shadow-lg font-bold text-xl">
+                        Ellenőrzés ✔️
+                    </button>
+                    <button onclick="generateProblem()" class="flower-btn bg-yellow-400 hover:bg-yellow-500 text-yellow-900 px-8 py-3 rounded-full shadow-lg font-bold text-xl">
+                        Új feladat 🔄
+                    </button>
+                </div>
+
+                <!-- Súgó gomb áthelyezve ide a letisztultság érdekében -->
+                <div class="mt-10">
+                    <button onclick="showDynamicHelp()" class="inline-flex items-center gap-1 bg-white border-2 border-green-400 px-6 py-2 rounded-full text-green-700 hover:bg-green-100 font-bold transition-colors">
+                        Súgó ehhez a példához 💡
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Súgó Modal -->
+    <div id="help-modal" class="modal flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl p-6 md:p-8 max-w-md w-full shadow-2xl border-4 border-yellow-200 text-center">
+            <h2 class="text-2xl font-bold text-green-800 mb-4 flex justify-center items-center gap-2">Hogyan számolj? 💡</h2>
+            <div id="help-content" class="space-y-6 text-gray-700 text-left">
+                <!-- Dinamikus tartalom -->
+            </div>
+            <button onclick="toggleHelp(false)" class="mt-8 w-full bg-green-600 text-white py-3 rounded-xl font-bold shadow-md hover:bg-green-700 transition-colors">Értem, megpróbálom!</button>
+        </div>
+    </div>
+
+    <script>
+        let currentLevel = 'easy';
+        let currentProblem = {};
+        let totalAttempts = 0;
+        let correctAnswers = 0;
+        let isCurrentProblemAnswered = false;
+
+        function switchLevel(level) {
+            currentLevel = level;
+            document.getElementById('easy-tab').className = level === 'easy' ? 'flex-1 py-4 tab-active transition-all' : 'flex-1 py-4 text-green-600 hover:bg-green-50 transition-all';
+            document.getElementById('hard-tab').className = level === 'hard' ? 'flex-1 py-4 tab-active transition-all' : 'flex-1 py-4 text-green-600 hover:bg-green-50 transition-all';
+            generateProblem();
+        }
+
+        function getRandomInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function gcd(a, b) {
+            return b ? gcd(b, a % b) : a;
+        }
+
+        function lcm(a, b) {
+            return (a * b) / gcd(a, b);
+        }
+
+        function updateStats() {
+            const countEl = document.getElementById('stat-count');
+            const percentEl = document.getElementById('stat-percent');
+            
+            if (countEl) countEl.textContent = `Helyes: ${correctAnswers} / ${totalAttempts}`;
+            
+            const percentage = totalAttempts === 0 ? 0 : Math.round((correctAnswers / totalAttempts) * 100);
+            if (percentEl) percentEl.textContent = `${percentage}%`;
+        }
+
+        function generateProblem() {
+            toggleHelp(false);
+            
+            const feedback = document.getElementById('feedback');
+            feedback.textContent = '';
+            feedback.className = 'mt-4 min-h-[40px] font-bold text-xl h-10 text-center';
+            isCurrentProblemAnswered = false;
+
+            let n1, d1, n2, d2, op;
+            const ops = ['+', '-'];
+            op = ops[getRandomInt(0, 1)];
+
+            if (currentLevel === 'easy') {
+                d1 = d2 = getRandomInt(2, 10);
+                n1 = getRandomInt(1, 9);
+                n2 = getRandomInt(1, 9);
+                if (op === '-' && n1 < n2) [n1, n2] = [n2, n1];
+            } else {
+                const denominators = [2, 3, 4, 5, 6, 8, 10, 12];
+                d1 = denominators[getRandomInt(0, denominators.length - 1)];
+                d2 = denominators[getRandomInt(0, denominators.length - 1)];
+                
+                if (d1 === d2) return generateProblem();
+                if (lcm(d1, d2) > 36) return generateProblem();
+
+                n1 = getRandomInt(1, d1 - 1);
+                n2 = getRandomInt(1, d2 - 1);
+
+                if (op === '-' && (n1/d1 < n2/d2)) {
+                    [n1, d1, n2, d2] = [n2, d2, n1, d1];
+                }
+            }
+
+            currentProblem = { n1, d1, n2, d2, op };
+            renderProblem();
+            updateStats();
+        }
+
+        function renderProblem() {
+            const container = document.getElementById('problem-display');
+            container.innerHTML = `
+                <div class="fraction-container">
+                    <div>${currentProblem.n1}</div>
+                    <div class="fraction-line"></div>
+                    <div>${currentProblem.d1}</div>
+                </div>
+                <div class="mx-2 text-2xl font-bold">${currentProblem.op}</div>
+                <div class="fraction-container">
+                    <div>${currentProblem.n2}</div>
+                    <div class="fraction-line"></div>
+                    <div>${currentProblem.d2}</div>
+                </div>
+                <div class="mx-2 text-2xl font-bold">=</div>
+                <div class="fraction-container">
+                    <input type="number" id="ans-n" class="fraction-input" placeholder="?" autocomplete="off">
+                    <div class="fraction-line"></div>
+                    <input type="number" id="ans-d" class="fraction-input" placeholder="?" autocomplete="off">
+                </div>
+            `;
+            setTimeout(() => {
+                const inputN = document.getElementById('ans-n');
+                if (inputN) inputN.focus();
+            }, 50);
+        }
+
+        function showDynamicHelp() {
+            const content = document.getElementById('help-content');
+            const { n1, d1, n2, d2, op } = currentProblem;
+            
+            if (currentLevel === 'easy') {
+                content.innerHTML = `
+                    <p>Mivel a nevezők megegyeznek: <strong>${d1}</strong>.</p>
+                    <p>Csak a számlálókat kell ${op === '+' ? 'összeadnod' : 'kivonnod'}:</p>
+                    <div class="bg-green-50 p-4 rounded-xl text-center text-xl font-bold text-green-800">
+                        ${n1} ${op} ${n2} = ?
+                    </div>
+                `;
+            } else {
+                const targetD = lcm(d1, d2);
+                const mult1 = targetD / d1;
+                const mult2 = targetD / d2;
+                
+                content.innerHTML = `
+                    <p>Közös nevező keresése (<strong>${d1}</strong> és <strong>${d2}</strong> esetén).</p>
+                    <p>A közös nevező: <strong>${targetD}</strong>.</p>
+                    <div class="space-y-4">
+                        <div class="flex items-center gap-3">
+                            <span>1. tört bővítése (${mult1}-gyel):</span>
+                            <div class="bg-green-50 px-3 py-1 rounded text-sm">
+                                <div class="help-fraction"><div>${n1} &middot; ${mult1}</div><div class="help-line"></div><div>${d1} &middot; ${mult1}</div></div>
+                                <span>=</span>
+                                <div class="help-fraction"><div>${n1 * mult1}</div><div class="help-line"></div><div>${targetD}</div></div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span>2. tört bővítése (${mult2}-vel):</span>
+                            <div class="bg-green-50 px-3 py-1 rounded text-sm">
+                                <div class="help-fraction"><div>${n2} &middot; ${mult2}</div><div class="help-line"></div><div>${d2} &middot; ${mult2}</div></div>
+                                <span>=</span>
+                                <div class="help-fraction"><div>${n2 * mult2}</div><div class="help-line"></div><div>${targetD}</div></div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+            toggleHelp(true);
+        }
+
+        function checkAnswer() {
+            if (isCurrentProblemAnswered) return;
+
+            const nInput = document.getElementById('ans-n');
+            const dInput = document.getElementById('ans-d');
+            const ansN = parseInt(nInput.value);
+            const ansD = parseInt(dInput.value);
+            const feedback = document.getElementById('feedback');
+
+            if (isNaN(ansN) || isNaN(ansD)) {
+                feedback.textContent = "Írj be mindkét számot! ✍️";
+                feedback.className = "mt-4 text-orange-600 font-bold h-10 text-center";
+                return;
+            }
+
+            totalAttempts++;
+
+            let correctN, correctD;
+            if (currentProblem.op === '+') {
+                correctN = currentProblem.n1 * currentProblem.d2 + currentProblem.n2 * currentProblem.d1;
+                correctD = currentProblem.d1 * currentProblem.d2;
+            } else {
+                correctN = currentProblem.n1 * currentProblem.d2 - currentProblem.n2 * currentProblem.d1;
+                correctD = currentProblem.d1 * currentProblem.d2;
+            }
+
+            const common = gcd(correctN, correctD);
+            const simplifiedN = correctN / common;
+            const simplifiedD = correctD / common;
+
+            const userCommon = gcd(ansN, ansD);
+            const userN = ansN / userCommon;
+            const userD = ansD / userCommon;
+
+            if (userN === simplifiedN && userD === simplifiedD) {
+                feedback.textContent = "Szuper! Helyes! 🌸✨";
+                feedback.className = "mt-4 text-green-600 font-bold scale-110 transition-all h-10 text-2xl text-center";
+                correctAnswers++;
+                isCurrentProblemAnswered = true;
+                updateStats();
+                setTimeout(generateProblem, 2000);
+            } else {
+                feedback.textContent = "Próbáld újra! ❌";
+                feedback.className = "mt-4 text-red-500 font-bold h-10 text-center";
+                updateStats();
+            }
+        }
+
+        function toggleHelp(show) {
+            const modal = document.getElementById('help-modal');
+            if (modal) {
+                modal.style.display = show ? 'flex' : 'none';
+            }
+        }
+
+        function initGame() {
+            toggleHelp(false);
+            generateProblem();
+        }
+
+        window.onload = initGame;
+
+        document.addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') checkAnswer();
+        });
+    </script>
+</body>
+</html>
